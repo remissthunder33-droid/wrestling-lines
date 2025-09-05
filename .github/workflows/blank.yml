@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Wrestling Lines Hub</title>
+<style>
+body { font-family: Arial, sans-serif; background: #f0f2f5; margin: 20px; }
+h1 { text-align: center; margin-bottom: 20px; }
+.container { max-width: 900px; margin: auto; background: #fff; padding: 20px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+input, select { padding: 8px; margin: 5px 0; width: 100%; box-sizing: border-box; }
+button { padding: 10px 15px; background: #007bff; color: #fff; border: none; border-radius: 5px; cursor: pointer; }
+button:hover { background: #0056b3; }
+table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+th, td { padding: 10px; text-align: center; border-bottom: 1px solid #ddd; }
+th { background: #007bff; color: #fff; }
+.actions button { margin: 0 5px; padding: 5px 8px; background: #28a745; }
+.actions button.delete { background: #dc3545; }
+</style>
+</head>
+<body>
+
+<h1>Wrestling Lines Hub</h1>
+
+<div class="container">
+  <h2>User Login</h2>
+  <input type="text" id="username" placeholder="Enter your name">
+  <button onclick="loginUser()">Login</button>
+  <p id="welcomeMessage"></p>
+</div>
+
+<div class="container" id="matchFormContainer" style="display:none;">
+  <h2>Create a Match Line</h2>
+  <input type="text" id="fighter1" placeholder="Fighter 1 Name">
+  <input type="text" id="fighter2" placeholder="Fighter 2 Name">
+  <input type="number" id="moneyline1" placeholder="Moneyline Fighter 1">
+  <input type="number" id="moneyline2" placeholder="Moneyline Fighter 2">
+  <h3>Way of Victory Odds</h3>
+  <input type="number" id="koOdds" placeholder="KO/TKO Odds">
+  <input type="number" id="submissionOdds" placeholder="Submission Odds">
+  <input type="number" id="decisionOdds" placeholder="Decision Odds">
+  <input type="number" id="rounds" min="1" max="5" placeholder="Rounds">
+  <button onclick="addMatch()">Add Match</button>
+</div>
+
+<div class="container" id="linesContainer" style="display:none;">
+  <h2>All Lines</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Match</th>
+        <th>Moneyline</th>
+        <th>Way of Victory Odds</th>
+        <th>Rounds</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody id="matchesList"></tbody>
+  </table>
+</div>
+
+<script>
+let currentUser = '';
+let isJoshua = false;
+let matches = JSON.parse(localStorage.getItem('matches')) || [];
+
+function loginUser() {
+  const username = document.getElementById('username').value.trim();
+  if(!username) return alert('Enter your name to continue');
+  currentUser = username;
+  isJoshua = (username.toLowerCase() === 'joshua'); // only Joshua can edit
+
+  document.getElementById('welcomeMessage').innerText = `Welcome, ${currentUser}!`;
+  document.getElementById('linesContainer').style.display = 'block';
+
+  if(isJoshua) {
+    document.getElementById('matchFormContainer').style.display = 'block';
+  } else {
+    document.getElementById('matchFormContainer').style.display = 'none';
+  }
+
+  renderMatches();
+}
+
+function addMatch() {
+  if(!isJoshua) return alert("Only Joshua can add matches!");
+
+  const f1 = document.getElementById('fighter1').value.trim();
+  const f2 = document.getElementById('fighter2').value.trim();
+  const ml1 = document.getElementById('moneyline1').value.trim();
+  const ml2 = document.getElementById('moneyline2').value.trim();
+  const ko = document.getElementById('koOdds').value.trim();
+  const submission = document.getElementById('submissionOdds').value.trim();
+  const decision = document.getElementById('decisionOdds').value.trim();
+  const rounds = document.getElementById('rounds').value.trim();
+
+  if(!f1 || !f2 || !ml1 || !ml2 || !ko || !submission || !decision || !rounds) 
+    return alert('Fill all fields');
+
+  matches.push({
+    fighter1: f1,
+    fighter2: f2,
+    moneyline1: ml1,
+    moneyline2: ml2,
+    koOdds: ko,
+    submissionOdds: submission,
+    decisionOdds: decision,
+    rounds
+  });
+
+  localStorage.setItem('matches', JSON.stringify(matches));
+  renderMatches();
+
+  document.getElementById('fighter1').value = '';
+  document.getElementById('fighter2').value = '';
+  document.getElementById('moneyline1').value = '';
+  document.getElementById('moneyline2').value = '';
+  document.getElementById('koOdds').value = '';
+  document.getElementById('submissionOdds').value = '';
+  document.getElementById('decisionOdds').value = '';
+  document.getElementById('rounds').value = '';
+}
+
+function renderMatches() {
+  const list = document.getElementById('matchesList');
+  list.innerHTML = '';
+  matches.forEach((match, index) => {
+    const row = document.createElement('tr');
+    row.innerHTML = `
+      <td>${match.fighter1} vs ${match.fighter2}</td>
+      <td>${match.fighter1} (${match.moneyline1}), ${match.fighter2} (${match.moneyline2})</td>
+      <td>KO/TKO: ${match.koOdds}, Submission: ${match.submissionOdds}, Decision: ${match.decisionOdds}</td>
+      <td>${match.rounds}</td>
+      <td class="actions">
+        ${isJoshua ? `<button onclick="editMatch(${index})">Edit</button>
+        <button class="delete" onclick="deleteMatch(${index})">Delete</button>` : ''}
+      </td>
+    `;
+    list.appendChild(row);
+  });
+}
+
+function deleteMatch(index) {
+  if(!isJoshua) return alert("Only Joshua can delete matches!");
+  if(confirm('Are you sure you want to delete this line?')) {
+    matches.splice(index, 1);
+    localStorage.setItem('matches', JSON.stringify(matches));
+    renderMatches();
+  }
+}
+
+function editMatch(index) {
+  if(!isJoshua) return alert("Only Joshua can edit matches!");
+  const match = matches[index];
+  document.getElementById('fighter1').value = match.fighter1;
+  document.getElementById('fighter2').value = match.fighter2;
+  document.getElementById('moneyline1').value = match.moneyline1;
+  document.getElementById('moneyline2').value = match.moneyline2;
+  document.getElementById('koOdds').value = match.koOdds;
+  document.getElementById('submissionOdds').value = match.submissionOdds;
+  document.getElementById('decisionOdds').value = match.decisionOdds;
+  document.getElementById('rounds').value = match.rounds;
+
+  matches.splice(index,1);
+  localStorage.setItem('matches', JSON.stringify(matches));
+  renderMatches();
+}
+
+window.onload = renderMatches;
+</script>
+
+</body>
+</html>
